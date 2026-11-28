@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusTrace — Smart College Lost &amp; Found Portal</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHomeBtn">
+        <div class="brand-mark">CT</div>
+        <div>
+          <span class="brand-title">CampusTrace</span>
+          <span class="brand-sub">Smart College Lost &amp; Found Portal</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Main navigation">
+        <button class="nav-btn active" data-tab="feed">Live Feed</button>
+        <button class="nav-btn" data-tab="matches">
+          Smart Match Studio <span class="nav-badge" id="navMatchCount">0</span>
+        </button>
+        <button class="nav-btn" data-tab="map">Campus Map</button>
+        <button class="nav-btn" data-tab="claims">
+          Claims &amp; Security <span class="nav-badge amber" id="navClaimCount">0</span>
+        </button>
+      </nav>
+
+      <div class="top-actions">
+        <button class="btn btn-primary" id="openReportBtn">+ Report Item</button>
+        <div id="authArea"></div>
+        <button class="btn btn-sm" id="resetDemoBtn" title="Reset demo database">↻ Reset Demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- Hero & KPI Strip -->
+    <section class="hero-strip">
+      <div class="hero-banner">
+        <div>
+          <h1>Recover lost campus belongings faster &amp; securely.</h1>
+          <p>AI-assisted Lost ↔ Found matching, interactive campus hotspot mapping, anti-fraud secret verification, and QR security desk pickup passes.</p>
+        </div>
+        <div class="hero-cta-row">
+          <button class="btn btn-primary" id="heroLostBtn">Report Lost Item</button>
+          <button class="btn btn-emerald" id="heroFoundBtn">Report Found Item</button>
+          <button class="btn" id="heroMatchesBtn">Inspect Smart Matches →</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Active Lost Reports</span>
+          <span class="kpi-value lost" id="kpiLost">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Found &amp; Safe</span>
+          <span class="kpi-value found" id="kpiFound">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Smart Matches Found</span>
+          <span class="kpi-value match" id="kpiMatches">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Items Returned</span>
+          <span class="kpi-value returned" id="kpiReturned">0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: LIVE FEED -->
+    <section id="tab-feed" class="tab-panel">
+      <div class="filter-bar">
+        <input type="text" class="search-input" id="searchInput" placeholder="Search items, brands, rooms, or IDs (e.g. Sony, charger, library)..." />
+        <div class="seg-pills" id="typePills">
+          <button class="seg-pill active" data-type="all">All</button>
+          <button class="seg-pill" data-type="lost">Lost</button>
+          <button class="seg-pill" data-type="found">Found</button>
+        </div>
+        <select class="filter-select" id="categoryFilter">
+          <option value="all">All Categories</option>
+          <option value="Electronics">Electronics</option>
+          <option value="ID & Cards">ID &amp; Cards</option>
+          <option value="Wallet & Keys">Wallet &amp; Keys</option>
+          <option value="Books & Lab Gear">Books &amp; Lab Gear</option>
+          <option value="Personal Items">Personal Items</option>
+        </select>
+        <select class="filter-select" id="zoneFilter">
+          <option value="all">All Campus Zones</option>
+        </select>
+        <select class="filter-select" id="statusFilter">
+          <option value="all">All Statuses</option>
+          <option value="open">Open</option>
+          <option value="claim_pending">Claim Pending</option>
+          <option value="approved">Approved</option>
+          <option value="returned">Returned</option>
+        </select>
+        <select class="filter-select" id="sortFilter">
+          <option value="newest">Newest First</option>
+          <option value="urgent">Most Urgent</option>
+          <option value="oldest">Oldest First</option>
+        </select>
+      </div>
+      <div class="items-grid" id="itemsGrid"></div>
+    </section>
+
+    <!-- TAB 2: SMART MATCH STUDIO -->
+    <section id="tab-matches" class="tab-panel" style="display:none;">
+      <div class="section-header">
+        <div>
+          <h2>Smart Match Studio</h2>
+          <p>Pairs Lost and Found reports automatically using category alignment, keyword &amp; synonym extraction, campus zone adjacency, and timeline proximity.</p>
+        </div>
+        <div class="top-actions">
+          <select class="filter-select" id="matchFocusFilter">
+            <option value="">Showing All Candidate Pairs</option>
+          </select>
+        </div>
+      </div>
+      <div class="match-list" id="matchList"></div>
+    </section>
+
+    <!-- TAB 3: INTERACTIVE CAMPUS MAP -->
+    <section id="tab-map" class="tab-panel" style="display:none;">
+      <div class="section-header">
+        <div>
+          <h2>Interactive Campus Hotspot Map</h2>
+          <p>Click any campus building or pin to inspect live Lost/Found items and the nearest official handover security desk.</p>
+        </div>
+      </div>
+      <div class="map-layout">
+        <div class="map-canvas-wrap">
+          <svg id="mainCampusSvg" class="campus-svg"></svg>
+        </div>
+        <aside class="zone-panel" id="zonePanel"></aside>
+      </div>
+    </section>
+
+    <!-- TAB 4: CLAIMS & SECURITY CONSOLE -->
+    <section id="tab-claims" class="tab-panel" style="display:none;">
+      <div class="section-header">
+        <div>
+          <h2 id="claimsHeading">Claims &amp; Verification</h2>
+          <p id="claimsSubheading">Track your submitted claims, verify ownership for items you found, and download QR pickup passes.</p>
+        </div>
+      </div>
+      <div id="adminAnalyticsArea"></div>
+      <div class="claims-list" id="claimsList"></div>
+    </section>
+  </main>
+
+  <!-- AUTH MODAL -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Campus Account Sign In</h3>
+        <button class="close-x" data-close="authModal">×</button>
+      </div>
+
+      <p style="margin:0 0 10px; font-size:13px; color:var(--text-muted);">
+        <strong>1-Click Hackathon Demo Accounts:</strong>
+      </p>
+      <div class="demo-accounts">
+        <button class="demo-btn" data-demo-email="aarav.sharma@campus.edu" data-demo-pass="student123">
+          <strong>Aarav Sharma</strong><br />
+          <span style="color:#a5b4fc;">Student · CS24B1042</span>
+        </button>
+        <button class="demo-btn" data-demo-email="priya.patel@campus.edu" data-demo-pass="student123">
+          <strong>Priya Patel</strong><br />
+          <span style="color:#a5b4fc;">Student · EC24B0819</span>
+        </button>
+        <button class="demo-btn" data-demo-email="security@campus.edu" data-demo-pass="admin123">
+          <strong>Officer Meera Nair</strong><br />
+          <span style="color:#fcd34d;">Security Admin</span>
+        </button>
+      </div>
+
+      <div class="seg-pills" id="authModePills" style="margin-bottom:14px;">
+        <button class="seg-pill active" data-auth-mode="login">Sign In</button>
+        <button class="seg-pill" data-auth-mode="register">Register (.edu)</button>
+      </div>
+
+      <form id="authForm" class="form-grid">
+        <div class="field full register-only" style="display:none;">
+          <label>Full Name</label>
+          <input class="field-input" id="authName" placeholder="e.g. Ananya Krishnan" />
+        </div>
+        <div class="field full">
+          <label>College Email</label>
+          <input class="field-input" id="authEmail" type="email" required placeholder="name@campus.edu" />
+        </div>
+        <div class="field full">
+          <label>Password</label>
+          <input class="field-input" id="authPassword" type="password" required placeholder="Enter password" />
+        </div>
+        <div class="field register-only" style="display:none;">
+          <label>Student Roll / ID</label>
+          <input class="field-input" id="authStudentId" placeholder="e.g. CS25B0198" />
+        </div>
+        <div class="field register-only" style="display:none;">
+          <label>Department</label>
+          <input class="field-input" id="authDept" placeholder="e.g. Computer Science" />
+        </div>
+        <div class="field full" id="authErrorBox" style="display:none; color:#fda4af; font-size:13px;"></div>
+        <div class="field full">
+          <button type="submit" class="btn btn-primary" id="authSubmitBtn">Sign In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- REPORT ITEM MODAL -->
+  <div class="modal-backdrop" id="reportModal">
+    <div class="modal-card" style="max-width:700px;">
+      <div class="modal-header">
+        <h3>Report Lost or Found Item</h3>
+        <button class="close-x" data-close="reportModal">×</button>
+      </div>
+
+      <form id="reportForm" class="form-grid">
+        <div class="field full">
+          <label>Report Type</label>
+          <div class="seg-pills" id="reportTypePills">
+            <button type="button" class="seg-pill active" data-rtype="lost">I Lost Something</button>
+            <button type="button" class="seg-pill" data-rtype="found">I Found Something</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Item Title *</label>
+          <input class="field-input" id="repTitle" required placeholder="e.g. Silver Dell Laptop Charger" />
+        </div>
+
+        <div class="field">
+          <label>Category</label>
+          <select class="field-select" id="repCategory">
+            <option value="Electronics">Electronics</option>
+            <option value="ID & Cards">ID &amp; Cards</option>
+            <option value="Wallet & Keys">Wallet &amp; Keys</option>
+            <option value="Books & Lab Gear">Books &amp; Lab Gear</option>
+            <option value="Personal Items">Personal Items</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Campus Building / Zone</label>
+          <select class="field-select" id="repZone"></select>
+        </div>
+
+        <div class="field">
+          <label>Specific Spot (Floor / Room)</label>
+          <input class="field-input" id="repLocation" placeholder="e.g. 2nd Floor Reading Room" />
+        </div>
+
+        <div class="field">
+          <label>Date Lost / Found</label>
+          <input class="field-input" id="repDate" type="date" />
+        </div>
+
+        <div class="field">
+          <label>Urgency</label>
+          <select class="field-select" id="repUrgency">
+            <option value="normal">Normal</option>
+            <option value="high">High (Needed Soon)</option>
+            <option value="urgent">Urgent (ID / Essential Tech)</option>
+          </select>
+        </div>
+
+        <div class="field full">
+          <label>Description &amp; Distinct Features *</label>
+          <textarea class="field-textarea" id="repDesc" required placeholder="Describe color, brand, scratches, or contents..."></textarea>
+        </div>
+
+        <div class="field full">
+          <label>Drop Exact Pin on Campus Map (Click anywhere on map)</label>
+          <svg id="pinPickerSvg" class="campus-svg" style="max-height:210px; cursor:crosshair;"></svg>
+          <span id="pinCoordsText" style="font-size:11.5px; color:var(--text-muted);">Pin: (250, 215)</span>
+        </div>
+
+        <div class="field">
+          <label>Verification Question (Shown to claimants)</label>
+          <input class="field-input" id="repVQuestion" placeholder="e.g. What sticker is on the lid?" />
+        </div>
+
+        <div class="field">
+          <label>Hidden Secret Answer (Kept private)</label>
+          <input class="field-input" id="repVAnswer" placeholder="e.g. blue robotics club" />
+        </div>
+
+        <div class="field full">
+          <label>Upload Item Photo (Optional)</label>
+          <input class="field-input" id="repImageInput" type="file" accept="image/*" />
+        </div>
+
+        <div class="field full">
+          <button type="submit" class="btn btn-primary">Submit Report &amp; Run Smart Match</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CLAIM VERIFICATION MODAL -->
+  <div class="modal-backdrop" id="claimModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Verify Ownership &amp; Claim Item</h3>
+        <button class="close-x" data-close="claimModal">×</button>
+      </div>
+      <div id="claimItemPreview" style="margin-bottom:14px; padding:12px; border-radius:10px; background:var(--surface); border:1px solid var(--border);"></div>
+
+      <form id="claimForm" class="form-grid">
+        <input type="hidden" id="claimItemId" />
+        <div class="field full" id="claimQuestionBox">
+          <label id="claimQuestionLabel">Security Verification Question</label>
+          <input class="field-input" id="claimAnswerInput" required placeholder="Enter your answer..." />
+        </div>
+        <div class="field">
+          <label>Your Student ID</label>
+          <input class="field-input" id="claimStudentId" required />
+        </div>
+        <div class="field">
+          <label>Extra Proof / Time Seen</label>
+          <input class="field-input" id="claimProofInput" placeholder="e.g. Serial # / receipt / seat row" />
+        </div>
+        <div class="field full">
+          <button type="submit" class="btn btn-emerald">Submit Verification Claim</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- QR PICKUP PASS MODAL -->
+  <div class="modal-backdrop" id="qrModal">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <h3>Digital QR Pickup Pass</h3>
+        <button class="close-x" data-close="qrModal">×</button>
+      </div>
+      <div class="qr-pass-box">
+        <div style="font-weight:800; font-size:17px; color:#4f46e5;">CampusTrace Verified Handover</div>
+        <p id="qrItemTitle" style="margin:4px 0 12px; font-size:13px; color:#334155;"></p>
+        <canvas id="qrPassCanvas"></canvas>
+        <div id="qrPickupCode" style="font-size:24px; font-weight:800; letter-spacing:0.08em; margin-top:8px;"></div>
+        <div id="qrDeskInfo" style="font-size:12.5px; color:#475569; margin-top:8px;"></div>
+      </div>
+      <div style="margin-top:14px; display:flex; gap:10px; justify-content:flex-end;">
+        <button class="btn btn-primary" id="downloadQrBtn">Download PNG Pass</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox"></div>
+
+  <script src="/qr.js"></script>
+  <script src="/map.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
